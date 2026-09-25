@@ -452,7 +452,7 @@ public class ListC<E> implements List<E> {
 
                 return e;
             }
-
+            
             @Override
             public void remove() {
                 if (lastRet < 0) {

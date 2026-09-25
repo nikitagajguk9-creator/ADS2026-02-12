@@ -18,6 +18,7 @@ import static org.junit.Assert.fail;
 
 @SuppressWarnings("all")
 
+
 //поставьте курсор на следующую строку и нажмите Ctrl+Shift+F10
 //для корректной сборки теста добавьте библиотеку init.jar в проект (она находится в корне)
 public class testPart2Lesson09Test extends HomeWork {

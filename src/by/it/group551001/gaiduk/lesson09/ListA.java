@@ -458,7 +458,7 @@ public class ListA<E> implements List<E> {
                 if (lastRet < 0) {
                     throw new IllegalStateException();
                 }
-
+                
                 ListA.this.remove(lastRet);
                 cursor = lastRet;
                 lastRet = -1;
