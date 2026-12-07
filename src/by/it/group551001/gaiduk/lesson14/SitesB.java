@@ -18,17 +18,11 @@ public class SitesB {
         while (scanner.hasNextLine()) {
             String line = scanner.nextLine().trim();
 
-            if (line.equals("end")) {
-                break;
-            }
-            if (line.isEmpty()) {
-                continue;
-            }
+            if (line.equals("end")) break;
+            if (line.isEmpty()) continue;
 
             String[] parts = line.split("\\+");
-            if (parts.length != 2) {
-                continue;
-            }
+            if (parts.length != 2) continue;
 
             String a = parts[0].trim();
             String b = parts[1].trim();
@@ -41,13 +35,10 @@ public class SitesB {
         int n = idBySite.size();
         DSU dsu = new DSU(n);
 
-        // Объединяем связанные сайты.
-        // Связь сайта с самим собой безопасно обрабатывается (union станет no-op).
         for (int[] edge : edges) {
             dsu.union(edge[0], edge[1]);
         }
 
-        // Считаем размеры кластеров.
         int[] clusterSizes = new int[n];
         for (int i = 0; i < n; i++) {
             clusterSizes[dsu.find(i)]++;
@@ -59,25 +50,18 @@ public class SitesB {
                 result.add(size);
             }
         }
-        Collections.sort(result);
+
+        // Ожидается порядок УБЫВАНИЯ
+        Collections.sort(result, Collections.reverseOrder());
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < result.size(); i++) {
-            if (i > 0) {
-                sb.append(' ');
-            }
+            if (i > 0) sb.append(' ');
             sb.append(result.get(i));
         }
         System.out.println(sb);
     }
 
-    /**
-     * DSU с двумя эвристиками:
-     *  1) объединение по рангу;
-     *  2) сокращение пути при find.
-     * Амортизированная сложность операций — O(α(N)), где α — обратная функция Аккермана,
-     * что не превосходит O(log* N).
-     */
     private static class DSU {
         private final int[] parent;
         private final int[] rank;
@@ -91,7 +75,6 @@ public class SitesB {
             }
         }
 
-        // Эвристика: сокращение пути (path compression).
         int find(int x) {
             if (parent[x] != x) {
                 parent[x] = find(parent[x]);
@@ -99,26 +82,18 @@ public class SitesB {
             return parent[x];
         }
 
-        // Эвристика: объединение по рангу (union by rank).
         void union(int a, int b) {
             a = find(a);
             b = find(b);
-
-            if (a == b) {
-                return;
-            }
+            if (a == b) return;
 
             if (rank[a] < rank[b]) {
                 int tmp = a;
                 a = b;
                 b = tmp;
             }
-
             parent[b] = a;
-
-            if (rank[a] == rank[b]) {
-                rank[a]++;
-            }
+            if (rank[a] == rank[b]) rank[a]++;
         }
     }
 }

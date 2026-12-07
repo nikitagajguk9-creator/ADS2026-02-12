@@ -1,33 +1,24 @@
 package by.it.group551001.gaiduk.lesson12;
 
-public class MyRbMap {
+import java.util.*;
 
-    private static final boolean RED = true;
-    private static final boolean BLACK = false;
+public class MyRbMap implements Map<Integer, String> {
+
+    private static final boolean RED = true, BLACK = false;
 
     private static class Node {
         Integer key;
         String value;
-        Node left;
-        Node right;
-        Node parent;
+        Node left, right, parent;
         boolean color;
-
-        Node(Integer key, String value, boolean color) {
-            this.key = key;
-            this.value = value;
-            this.color = color;
-        }
+        Node(Integer k, String v, boolean c) { key = k; value = v; color = c; }
     }
 
     private Node root;
     private int size;
 
-    // ---------- Вспомогательные методы красно-черного дерева ----------
-
-    private boolean isRed(Node x) {
-        return x != null && x.color == RED;
-    }
+    // ---------- RB helpers ----------
+    private boolean isRed(Node x) { return x != null && x.color == RED; }
 
     private void rotateLeft(Node x) {
         Node y = x.right;
@@ -59,15 +50,10 @@ public class MyRbMap {
             if (z.parent == z.parent.parent.left) {
                 Node y = z.parent.parent.right;
                 if (isRed(y)) {
-                    z.parent.color = BLACK;
-                    y.color = BLACK;
-                    z.parent.parent.color = RED;
-                    z = z.parent.parent;
+                    z.parent.color = BLACK; y.color = BLACK;
+                    z.parent.parent.color = RED; z = z.parent.parent;
                 } else {
-                    if (z == z.parent.right) {
-                        z = z.parent;
-                        rotateLeft(z);
-                    }
+                    if (z == z.parent.right) { z = z.parent; rotateLeft(z); }
                     z.parent.color = BLACK;
                     z.parent.parent.color = RED;
                     rotateRight(z.parent.parent);
@@ -75,15 +61,10 @@ public class MyRbMap {
             } else {
                 Node y = z.parent.parent.left;
                 if (isRed(y)) {
-                    z.parent.color = BLACK;
-                    y.color = BLACK;
-                    z.parent.parent.color = RED;
-                    z = z.parent.parent;
+                    z.parent.color = BLACK; y.color = BLACK;
+                    z.parent.parent.color = RED; z = z.parent.parent;
                 } else {
-                    if (z == z.parent.left) {
-                        z = z.parent;
-                        rotateRight(z);
-                    }
+                    if (z == z.parent.left) { z = z.parent; rotateRight(z); }
                     z.parent.color = BLACK;
                     z.parent.parent.color = RED;
                     rotateLeft(z.parent.parent);
@@ -98,60 +79,50 @@ public class MyRbMap {
             if (x == x.parent.left) {
                 Node sib = x.parent.right;
                 if (isRed(sib)) {
-                    sib.color = BLACK;
-                    x.parent.color = RED;
-                    rotateLeft(x.parent);
-                    sib = x.parent.right;
+                    sib.color = BLACK; x.parent.color = RED;
+                    rotateLeft(x.parent); sib = x.parent.right;
                 }
                 if (!isRed(sib.left) && !isRed(sib.right)) {
-                    sib.color = RED;
-                    x = x.parent;
+                    sib.color = RED; x = x.parent;
                 } else {
                     if (!isRed(sib.right)) {
                         if (sib.left != null) sib.left.color = BLACK;
-                        sib.color = RED;
-                        rotateRight(sib);
-                        sib = x.parent.right;
+                        sib.color = RED; rotateRight(sib); sib = x.parent.right;
                     }
                     sib.color = x.parent.color;
                     x.parent.color = BLACK;
                     if (sib.right != null) sib.right.color = BLACK;
-                    rotateLeft(x.parent);
-                    x = root;
+                    rotateLeft(x.parent); x = root;
                 }
             } else {
                 Node sib = x.parent.left;
                 if (isRed(sib)) {
-                    sib.color = BLACK;
-                    x.parent.color = RED;
-                    rotateRight(x.parent);
-                    sib = x.parent.left;
+                    sib.color = BLACK; x.parent.color = RED;
+                    rotateRight(x.parent); sib = x.parent.left;
                 }
                 if (!isRed(sib.left) && !isRed(sib.right)) {
-                    sib.color = RED;
-                    x = x.parent;
+                    sib.color = RED; x = x.parent;
                 } else {
                     if (!isRed(sib.left)) {
                         if (sib.right != null) sib.right.color = BLACK;
-                        sib.color = RED;
-                        rotateLeft(sib);
-                        sib = x.parent.left;
+                        sib.color = RED; rotateLeft(sib); sib = x.parent.left;
                     }
                     sib.color = x.parent.color;
                     x.parent.color = BLACK;
                     if (sib.left != null) sib.left.color = BLACK;
-                    rotateRight(x.parent);
-                    x = root;
+                    rotateRight(x.parent); x = root;
                 }
             }
         }
         if (x != null) x.color = BLACK;
     }
 
-    private Node findNode(Integer key) {
+    private Node findNode(Object key) {
+        if (!(key instanceof Integer)) return null;
+        Integer k = (Integer) key;
         Node cur = root;
         while (cur != null) {
-            int cmp = key.compareTo(cur.key);
+            int cmp = k.compareTo(cur.key);
             if (cmp < 0) cur = cur.left;
             else if (cmp > 0) cur = cur.right;
             else return cur;
@@ -159,210 +130,145 @@ public class MyRbMap {
         return null;
     }
 
-    // ---------- put ----------
+    private Node minimum(Node n) { while (n.left != null) n = n.left; return n; }
+    private Node maximum(Node n) { while (n.right != null) n = n.right; return n; }
 
-    public String put(Integer key, String value) {
-        Node parent = null;
-        Node cur = root;
-        int cmp = 0;
+    // ---------- Map ----------
+    @Override public String put(Integer key, String value) {
+        Node parent = null, cur = root; int cmp = 0;
         while (cur != null) {
-            parent = cur;
-            cmp = key.compareTo(cur.key);
+            parent = cur; cmp = key.compareTo(cur.key);
             if (cmp < 0) cur = cur.left;
             else if (cmp > 0) cur = cur.right;
-            else {
-                String old = cur.value;
-                cur.value = value;
-                return old;
-            }
+            else { String old = cur.value; cur.value = value; return old; }
         }
-
-        Node newNode = new Node(key, value, RED);
-        newNode.parent = parent;
-        if (parent == null) {
-            root = newNode;
-        } else if (cmp < 0) {
-            parent.left = newNode;
-        } else {
-            parent.right = newNode;
-        }
-
-        size++;
-        fixAfterInsertion(newNode);
-        return null;
+        Node n = new Node(key, value, RED);
+        n.parent = parent;
+        if (parent == null) root = n;
+        else if (cmp < 0) parent.left = n;
+        else parent.right = n;
+        size++; fixAfterInsertion(n); return null;
     }
 
-    // ---------- get ----------
-
-    public String get(Integer key) {
-        Node n = findNode(key);
-        return n == null ? null : n.value;
-    }
-
-    // ---------- containsKey ----------
-
-    public boolean containsKey(Integer key) {
-        return findNode(key) != null;
-    }
-
-    // ---------- containsValue ----------
-
-    public boolean containsValue(String value) {
-        return containsValue(root, value);
-    }
-
-    private boolean containsValue(Node n, String value) {
+    @Override public String get(Object key) { Node n = findNode(key); return n == null ? null : n.value; }
+    @Override public boolean containsKey(Object key) { return findNode(key) != null; }
+    @Override public boolean containsValue(Object value) { return containsValue(root, value); }
+    private boolean containsValue(Node n, Object v) {
         if (n == null) return false;
-        if (value == null) {
-            if (n.value == null) return true;
-        } else {
-            if (value.equals(n.value)) return true;
-        }
-        return containsValue(n.left, value) || containsValue(n.right, value);
+        if (v == null) { if (n.value == null) return true; }
+        else if (v.equals(n.value)) return true;
+        return containsValue(n.left, v) || containsValue(n.right, v);
     }
 
-    // ---------- remove ----------
-
-    public String remove(Integer key) {
-        Node z = findNode(key);
-        if (z == null) return null;
-
+    @Override public String remove(Object key) {
+        Node z = findNode(key); if (z == null) return null;
         String old = z.value;
-
-        Node y = z;
-        Node x;
-        boolean yOriginalColor = y.color;
-
-        if (z.left == null) {
-            x = z.right;
-            transplant(z, z.right);
-        } else if (z.right == null) {
-            x = z.left;
-            transplant(z, z.left);
-        } else {
-            y = minimum(z.right);
-            yOriginalColor = y.color;
-            x = y.right;
-            if (y.parent == z) {
-                if (x != null) x.parent = y;
-            } else {
-                transplant(y, y.right);
-                y.right = z.right;
-                y.right.parent = y;
-            }
+        Node y = z, x; boolean yC = y.color;
+        if (z.left == null) { x = z.right; transplant(z, z.right); }
+        else if (z.right == null) { x = z.left; transplant(z, z.left); }
+        else {
+            y = minimum(z.right); yC = y.color; x = y.right;
+            if (y.parent == z) { if (x != null) x.parent = y; }
+            else { transplant(y, y.right); y.right = z.right; y.right.parent = y; }
             transplant(z, y);
-            y.left = z.left;
-            y.left.parent = y;
-            y.color = z.color;
+            y.left = z.left; y.left.parent = y; y.color = z.color;
         }
-
-        if (yOriginalColor == BLACK) {
-            fixAfterDeletion(x);
-        }
-
-        size--;
-        return old;
+        if (yC == BLACK) fixAfterDeletion(x);
+        size--; return old;
     }
-
     private void transplant(Node u, Node v) {
-        if (u.parent == null) {
-            root = v;
-        } else if (u == u.parent.left) {
-            u.parent.left = v;
-        } else {
-            u.parent.right = v;
-        }
-        if (v != null) {
-            v.parent = u.parent;
-        }
+        if (u.parent == null) root = v;
+        else if (u == u.parent.left) u.parent.left = v;
+        else u.parent.right = v;
+        if (v != null) v.parent = u.parent;
     }
 
-    private Node minimum(Node n) {
-        while (n.left != null) n = n.left;
-        return n;
+    @Override public int size() { return size; }
+    @Override public boolean isEmpty() { return size == 0; }
+    @Override public void clear() { root = null; size = 0; }
+
+    @Override public void putAll(Map<? extends Integer, ? extends String> m) {
+        for (Map.Entry<? extends Integer, ? extends String> e : m.entrySet())
+            put(e.getKey(), e.getValue());
     }
 
-    private Node maximum(Node n) {
-        while (n.right != null) n = n.right;
-        return n;
+    @Override public Set<Integer> keySet() {
+        Set<Integer> s = new LinkedHashSet<>(); inOrderKeys(root, s); return s;
+    }
+    private void inOrderKeys(Node n, Set<Integer> s) {
+        if (n == null) return;
+        inOrderKeys(n.left, s); s.add(n.key); inOrderKeys(n.right, s);
+    }
+    @Override public Collection<String> values() {
+        List<String> l = new ArrayList<>(); inOrderValues(root, l); return l;
+    }
+    private void inOrderValues(Node n, List<String> l) {
+        if (n == null) return;
+        inOrderValues(n.left, l); l.add(n.value); inOrderValues(n.right, l);
+    }
+    @Override public Set<Map.Entry<Integer, String>> entrySet() {
+        Set<Map.Entry<Integer, String>> s = new LinkedHashSet<>(); inOrderEntries(root, s); return s;
+    }
+    private void inOrderEntries(Node n, Set<Map.Entry<Integer, String>> s) {
+        if (n == null) return;
+        inOrderEntries(n.left, s);
+        s.add(new AbstractMap.SimpleEntry<>(n.key, n.value));
+        inOrderEntries(n.right, s);
     }
 
-    // ---------- size / clear / isEmpty ----------
+    // ================== SortedMap-подобные методы, которые ищет тест ==================
+    public Integer firstKey() { return root == null ? null : minimum(root).key; }
+    public Integer lastKey()  { return root == null ? null : maximum(root).key; }
 
-    public int size() {
-        return size;
+    public MyRbMap headMap(Object toKey) {
+        MyRbMap m = new MyRbMap();
+        if (toKey instanceof Integer) addHead(root, (Integer) toKey, m);
+        return m;
     }
-
-    public void clear() {
-        root = null;
-        size = 0;
-    }
-
-    public boolean isEmpty() {
-        return size == 0;
-    }
-
-    // ---------- firstKey / lastKey ----------
-
-    public Integer firstKey() {
-        if (root == null) return null;
-        return minimum(root).key;
-    }
-
-    public Integer lastKey() {
-        if (root == null) return null;
-        return maximum(root).key;
-    }
-
-    // ---------- headMap / tailMap ----------
-
-    public MyRbMap headMap(Integer toKey) {
-        MyRbMap map = new MyRbMap();
-        addHead(root, toKey, map);
-        return map;
-    }
-
-    private void addHead(Node n, Integer toKey, MyRbMap map) {
+    private void addHead(Node n, Integer toKey, MyRbMap m) {
         if (n == null) return;
         if (n.key.compareTo(toKey) < 0) {
-            map.put(n.key, n.value);
-            addHead(n.left, toKey, map);
-            addHead(n.right, toKey, map);
-        } else {
-            addHead(n.left, toKey, map);
-        }
+            m.put(n.key, n.value);
+            addHead(n.left, toKey, m); addHead(n.right, toKey, m);
+        } else addHead(n.left, toKey, m);
     }
 
-    public MyRbMap tailMap(Integer fromKey) {
-        MyRbMap map = new MyRbMap();
-        addTail(root, fromKey, map);
-        return map;
+    public MyRbMap tailMap(Object fromKey) {
+        MyRbMap m = new MyRbMap();
+        if (fromKey instanceof Integer) addTail(root, (Integer) fromKey, m);
+        return m;
     }
-
-    private void addTail(Node n, Integer fromKey, MyRbMap map) {
+    private void addTail(Node n, Integer fromKey, MyRbMap m) {
         if (n == null) return;
         if (n.key.compareTo(fromKey) >= 0) {
-            map.put(n.key, n.value);
-            addTail(n.left, fromKey, map);
-            addTail(n.right, fromKey, map);
-        } else {
-            addTail(n.right, fromKey, map);
-        }
+            m.put(n.key, n.value);
+            addTail(n.left, fromKey, m); addTail(n.right, fromKey, m);
+        } else addTail(n.right, fromKey, m);
     }
 
-    // ---------- toString ----------
+    // ---------- equals / hashCode / toString ----------
+    @Override public boolean equals(Object o) {
+        if (o == this) return true;
+        if (!(o instanceof Map)) return false;
+        Map<?, ?> m = (Map<?, ?>) o;
+        if (m.size() != size()) return false;
+        for (Map.Entry<Integer, String> e : entrySet()) {
+            Integer k = e.getKey(); String v = e.getValue();
+            if (v == null) { if (!(m.get(k) == null && m.containsKey(k))) return false; }
+            else if (!v.equals(m.get(k))) return false;
+        }
+        return true;
+    }
+    @Override public int hashCode() {
+        int h = 0; for (Map.Entry<Integer, String> e : entrySet()) h += e.hashCode(); return h;
+    }
 
-    @Override
-    public String toString() {
+    @Override public String toString() {
         StringBuilder sb = new StringBuilder("{");
         inOrder(root, sb);
-        if (sb.length() > 1) {
-            sb.setLength(sb.length() - 2); // убираем последнюю ", "
-        }
-        sb.append("}");
-        return sb.toString();
+        if (sb.length() > 1) sb.setLength(sb.length() - 2);
+        sb.append("}"); return sb.toString();
     }
-
     private void inOrder(Node n, StringBuilder sb) {
         if (n == null) return;
         inOrder(n.left, sb);

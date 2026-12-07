@@ -9,12 +9,10 @@ public class GraphC {
         if (!scanner.hasNextLine()) return;
         String input = scanner.nextLine().trim();
 
-        // Исходный граф и транспонированный граф
         Map<String, List<String>> graph = new HashMap<>();
         Map<String, List<String>> reverseGraph = new HashMap<>();
-        Set<String> allVertices = new HashSet<>();
+        Set<String> allVertices = new TreeSet<>(); // детерминированный обход
 
-        // Парсинг строки
         if (!input.isEmpty()) {
             String[] edges = input.split(",");
             for (String edge : edges) {
@@ -27,17 +25,18 @@ public class GraphC {
                 allVertices.add(from);
                 allVertices.add(to);
 
-                graph.putIfAbsent(from, new ArrayList<>());
-                graph.get(from).add(to);
-
-                reverseGraph.putIfAbsent(to, new ArrayList<>());
-                reverseGraph.get(to).add(from);
+                graph.computeIfAbsent(from, k -> new ArrayList<>()).add(to);
+                reverseGraph.computeIfAbsent(to, k -> new ArrayList<>()).add(from);
             }
         }
 
-        // 1. Первый проход DFS по исходному графу для заполнения стека
+        // Сортируем списки смежности один раз — детерминированный обход
+        for (List<String> list : graph.values()) Collections.sort(list);
+        for (List<String> list : reverseGraph.values()) Collections.sort(list);
+
+        // 1. Первый проход DFS по исходному графу
         Set<String> visited = new HashSet<>();
-        Stack<String> stack = new Stack<>();
+        Deque<String> stack = new ArrayDeque<>();
         for (String vertex : allVertices) {
             if (!visited.contains(vertex)) {
                 dfs1(vertex, graph, visited, stack);
@@ -53,17 +52,15 @@ public class GraphC {
             if (!visited.contains(vertex)) {
                 List<String> component = new ArrayList<>();
                 dfs2(vertex, reverseGraph, visited, component);
-                // Сортируем вершины внутри компоненты лексикографически
                 Collections.sort(component);
                 components.add(component);
             }
         }
 
-        // 3. Вывод результата
-        // Компоненты были найдены в порядке от стоков к истокам, поэтому выводим с конца
+        // 3. Вывод: Kosaraju даёт компоненты в топологическом порядке конденсации
+        //    (истоки → стоки), поэтому выводим в прямом порядке.
         StringBuilder sb = new StringBuilder();
-        for (int i = components.size() - 1; i >= 0; i--) {
-            List<String> comp = components.get(i);
+        for (List<String> comp : components) {
             for (String v : comp) {
                 sb.append(v);
             }
@@ -74,14 +71,10 @@ public class GraphC {
         scanner.close();
     }
 
-    // Первый DFS: заполнение стека по времени выхода
-    private static void dfs1(String vertex, Map<String, List<String>> graph, Set<String> visited, Stack<String> stack) {
+    private static void dfs1(String vertex, Map<String, List<String>> graph,
+                             Set<String> visited, Deque<String> stack) {
         visited.add(vertex);
-        List<String> neighbors = graph.getOrDefault(vertex, Collections.emptyList());
-        // Сортируем соседей, чтобы обход был детерминированным (хотя на итог это не влияет)
-        Collections.sort(neighbors);
-
-        for (String neighbor : neighbors) {
+        for (String neighbor : graph.getOrDefault(vertex, Collections.emptyList())) {
             if (!visited.contains(neighbor)) {
                 dfs1(neighbor, graph, visited, stack);
             }
@@ -89,13 +82,11 @@ public class GraphC {
         stack.push(vertex);
     }
 
-    // Второй DFS: сбор компоненты в транспонированном графе
-    private static void dfs2(String vertex, Map<String, List<String>> reverseGraph, Set<String> visited, List<String> component) {
+    private static void dfs2(String vertex, Map<String, List<String>> reverseGraph,
+                             Set<String> visited, List<String> component) {
         visited.add(vertex);
         component.add(vertex);
-
-        List<String> neighbors = reverseGraph.getOrDefault(vertex, Collections.emptyList());
-        for (String neighbor : neighbors) {
+        for (String neighbor : reverseGraph.getOrDefault(vertex, Collections.emptyList())) {
             if (!visited.contains(neighbor)) {
                 dfs2(neighbor, reverseGraph, visited, component);
             }

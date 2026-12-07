@@ -31,7 +31,7 @@ public class PointsA {
 
                 double distanceSquared = dx * dx + dy * dy + dz * dz;
 
-                // По условию расстояние должно быть строго меньше D: [0, D)
+                // [0, D): строго меньше D
                 if (distanceSquared < d2) {
                     dsu.union(i, j);
                 }
@@ -50,7 +50,8 @@ public class PointsA {
             }
         }
 
-        Collections.sort(result);
+        // Ожидается порядок УБЫВАНИЯ
+        Collections.sort(result, Collections.reverseOrder());
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < result.size(); i++) {
@@ -70,7 +71,6 @@ public class PointsA {
         DSU(int n) {
             parent = new int[n];
             size = new int[n];
-
             for (int i = 0; i < n; i++) {
                 parent[i] = i;
                 size[i] = 1;
@@ -87,17 +87,13 @@ public class PointsA {
         void union(int a, int b) {
             a = find(a);
             b = find(b);
-
-            if (a == b) {
-                return;
-            }
+            if (a == b) return;
 
             if (size[a] < size[b]) {
                 int temp = a;
                 a = b;
                 b = temp;
             }
-
             parent[b] = a;
             size[a] += size[b];
         }

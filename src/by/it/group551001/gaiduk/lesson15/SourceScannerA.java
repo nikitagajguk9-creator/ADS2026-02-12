@@ -37,55 +37,49 @@ public class SourceScannerA {
 
         List<FileData> results = new ArrayList<>();
 
-        // Настраиваем декодер для игнорирования MalformedInputException
         CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.IGNORE)
                 .onUnmappableCharacter(CodingErrorAction.IGNORE);
 
-        try (Stream<Path> walk = Files.walk(srcPath)) {
-            walk.filter(Files::isRegularFile)
-                    .filter(p -> p.toString().endsWith(".java"))
-                    .forEach(p -> {
-                        try {
-                            byte[] rawBytes = Files.readAllBytes(p);
-                            String content = decoder.reset().decode(ByteBuffer.wrap(rawBytes)).toString();
+        // Files.find читает атрибуты во время обхода — без лишних syscall'ов.
+        // Расширение проверяем первым, чтобы отсечь всё лишнее до обращения к attrs.
+        try (Stream<Path> stream = Files.find(
+                srcPath,
+                Integer.MAX_VALUE,
+                (p, attrs) -> p.toString().endsWith(".java") && attrs.isRegularFile())) {
 
-                            // Пропускаем тестовые файлы
-                            if (content.contains("@Test") || content.contains("org.junit.Test")) {
-                                return;
-                            }
+            stream.forEach(p -> {
+                try {
+                    byte[] rawBytes = Files.readAllBytes(p);
+                    String content = decoder.reset()
+                            .decode(ByteBuffer.wrap(rawBytes)).toString();
 
-                            // 1. Удаляем package и import за O(n)
-                            String processed = removePackageAndImports(content);
+                    if (content.contains("@Test") || content.contains("org.junit.Test")) {
+                        return;
+                    }
 
-                            // 2. Удаляем все символы с кодом < 33 в начале и конце текста
-                            processed = trimControlChars(processed);
+                    String processed = removePackageAndImports(content);
+                    processed = trimControlChars(processed);
 
-                            // Рассчитываем размер в байтах
-                            int byteSize = processed.getBytes(StandardCharsets.UTF_8).length;
+                    int byteSize = processed.getBytes(StandardCharsets.UTF_8).length;
+                    String relPath = srcPath.relativize(p).toString();
 
-                            // Получаем относительный путь от каталога src
-                            String relPath = srcPath.relativize(p).toString();
-
-                            results.add(new FileData(byteSize, relPath));
-                        } catch (IOException ignored) {
-                        }
-                    });
+                    results.add(new FileData(byteSize, relPath));
+                } catch (IOException ignored) {
+                }
+            });
         } catch (IOException e) {
             e.printStackTrace();
         }
 
-        // Сортируем по размеру, а при совпадении — лексикографически по пути
         results.sort(Comparator.comparingInt((FileData f) -> f.size)
                 .thenComparing(f -> f.relativePath));
 
-        // Выводим результат
         for (FileData fd : results) {
             System.out.println(fd.size + " " + fd.relativePath);
         }
     }
 
-    // Удаление строк package и import за линейное время O(n)
     private static String removePackageAndImports(String text) {
         StringBuilder sb = new StringBuilder(text.length());
         int len = text.length();
@@ -93,7 +87,6 @@ public class SourceScannerA {
 
         while (i < len) {
             int lineStart = i;
-            // Находим конец текущей строки
             int lineEnd = text.indexOf('\n', i);
             int nextStart;
             if (lineEnd == -1) {
@@ -103,7 +96,6 @@ public class SourceScannerA {
                 nextStart = lineEnd + 1;
             }
 
-            // Пропускаем пробелы/табы в начале строки для проверки ключевых слов
             int pos = lineStart;
             while (pos < lineEnd && text.charAt(pos) <= ' ') {
                 pos++;
@@ -131,7 +123,6 @@ public class SourceScannerA {
                 return false;
             }
         }
-        // После ключевого слова должен идти пробельный символ, конец строки или ';'
         if (pos + wordLen < lineEnd) {
             char nextChar = text.charAt(pos + wordLen);
             return nextChar <= ' ' || nextChar == ';';
@@ -139,7 +130,6 @@ public class SourceScannerA {
         return true;
     }
 
-    // Удаление символов с кодом < 33 в начале и конце строки
     private static String trimControlChars(String text) {
         int start = 0;
         int end = text.length();
