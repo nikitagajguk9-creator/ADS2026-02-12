@@ -2,7 +2,7 @@ package by.it.group551001.gaiduk.lesson12;
 
 import java.util.*;
 
-public class MySplayMap implements Map<Integer, String> {
+public class MySplayMap implements SortedMap<Integer, String> {
 
     private static class Node {
         Integer key;
@@ -134,19 +134,28 @@ public class MySplayMap implements Map<Integer, String> {
         inOrderEntries(n.right, s);
     }
 
-    // ============== SortedMap/NavigableMap-подобные методы, которые ищет тест ==============
-    public Integer firstKey() {
-        if (root == null) return null;
-        Node c = root; while (c.left != null) c = c.left; splay(c); return root.key;
+    // ================== SortedMap ==================
+    @Override public Comparator<? super Integer> comparator() { return null; }
+
+    @Override public SortedMap<Integer, String> subMap(Integer fromKey, Integer toKey) {
+        MySplayMap m = new MySplayMap();
+        addRange(root, fromKey, toKey, m);
+        return m;
     }
-    public Integer lastKey() {
-        if (root == null) return null;
-        Node c = root; while (c.right != null) c = c.right; splay(c); return root.key;
+    private void addRange(Node n, Integer from, Integer to, MySplayMap m) {
+        if (n == null) return;
+        if (n.key.compareTo(from) < 0) addRange(n.right, from, to, m);
+        else if (n.key.compareTo(to) >= 0) addRange(n.left, from, to, m);
+        else {
+            m.put(n.key, n.value);
+            addRange(n.left, from, to, m);
+            addRange(n.right, from, to, m);
+        }
     }
 
-    public MySplayMap headMap(Object toKey) {
+    @Override public MySplayMap headMap(Integer toKey) {
         MySplayMap m = new MySplayMap();
-        if (toKey instanceof Integer) addHead(root, (Integer) toKey, m);
+        addHead(root, toKey, m);
         return m;
     }
     private void addHead(Node n, Integer toKey, MySplayMap m) {
@@ -157,9 +166,9 @@ public class MySplayMap implements Map<Integer, String> {
         } else addHead(n.left, toKey, m);
     }
 
-    public MySplayMap tailMap(Object fromKey) {
+    @Override public MySplayMap tailMap(Integer fromKey) {
         MySplayMap m = new MySplayMap();
-        if (fromKey instanceof Integer) addTail(root, (Integer) fromKey, m);
+        addTail(root, fromKey, m);
         return m;
     }
     private void addTail(Node n, Integer fromKey, MySplayMap m) {
@@ -170,7 +179,19 @@ public class MySplayMap implements Map<Integer, String> {
         } else addTail(n.right, fromKey, m);
     }
 
-    public Integer lowerKey(Object key) {
+    @Override public Integer firstKey() {
+        if (root == null) return null;
+        Node c = root; while (c.left != null) c = c.left; splay(c); return root.key;
+    }
+    @Override public Integer lastKey() {
+        if (root == null) return null;
+        Node c = root; while (c.right != null) c = c.right; splay(c); return root.key;
+    }
+
+    // ============== NavigableMap-подобные методы ==============
+    // Объявляем возвращаемый тип и параметр как Object,
+    // чтобы сигнатура сразу совпала с TreeMap: "Object xxxKey(Object)".
+    public Object lowerKey(Object key) {
         if (!(key instanceof Integer)) return null;
         Integer k = (Integer) key, res = null; Node cur = root;
         while (cur != null) {
@@ -179,7 +200,7 @@ public class MySplayMap implements Map<Integer, String> {
         }
         return res;
     }
-    public Integer floorKey(Object key) {
+    public Object floorKey(Object key) {
         if (!(key instanceof Integer)) return null;
         Integer k = (Integer) key, res = null; Node cur = root;
         while (cur != null) {
@@ -190,7 +211,7 @@ public class MySplayMap implements Map<Integer, String> {
         }
         return res;
     }
-    public Integer ceilingKey(Object key) {
+    public Object ceilingKey(Object key) {
         if (!(key instanceof Integer)) return null;
         Integer k = (Integer) key, res = null; Node cur = root;
         while (cur != null) {
@@ -201,7 +222,7 @@ public class MySplayMap implements Map<Integer, String> {
         }
         return res;
     }
-    public Integer higherKey(Object key) {
+    public Object higherKey(Object key) {
         if (!(key instanceof Integer)) return null;
         Integer k = (Integer) key, res = null; Node cur = root;
         while (cur != null) {

@@ -2,7 +2,7 @@ package by.it.group551001.gaiduk.lesson12;
 
 import java.util.*;
 
-public class MyRbMap implements Map<Integer, String> {
+public class MyRbMap implements SortedMap<Integer, String> {
 
     private static final boolean RED = true, BLACK = false;
 
@@ -74,43 +74,47 @@ public class MyRbMap implements Map<Integer, String> {
         root.color = BLACK;
     }
 
-    private void fixAfterDeletion(Node x) {
+    private void fixAfterDeletion(Node x, Node parent) {
         while (x != root && !isRed(x)) {
-            if (x == x.parent.left) {
-                Node sib = x.parent.right;
+            if (x == parent.left) {
+                Node sib = parent.right;
                 if (isRed(sib)) {
-                    sib.color = BLACK; x.parent.color = RED;
-                    rotateLeft(x.parent); sib = x.parent.right;
+                    sib.color = BLACK; parent.color = RED;
+                    rotateLeft(parent); sib = parent.right;
                 }
                 if (!isRed(sib.left) && !isRed(sib.right)) {
-                    sib.color = RED; x = x.parent;
+                    sib.color = RED;
+                    x = parent;
+                    parent = x.parent;
                 } else {
                     if (!isRed(sib.right)) {
                         if (sib.left != null) sib.left.color = BLACK;
-                        sib.color = RED; rotateRight(sib); sib = x.parent.right;
+                        sib.color = RED; rotateRight(sib); sib = parent.right;
                     }
-                    sib.color = x.parent.color;
-                    x.parent.color = BLACK;
+                    sib.color = parent.color;
+                    parent.color = BLACK;
                     if (sib.right != null) sib.right.color = BLACK;
-                    rotateLeft(x.parent); x = root;
+                    rotateLeft(parent); x = root;
                 }
             } else {
-                Node sib = x.parent.left;
+                Node sib = parent.left;
                 if (isRed(sib)) {
-                    sib.color = BLACK; x.parent.color = RED;
-                    rotateRight(x.parent); sib = x.parent.left;
+                    sib.color = BLACK; parent.color = RED;
+                    rotateRight(parent); sib = parent.left;
                 }
                 if (!isRed(sib.left) && !isRed(sib.right)) {
-                    sib.color = RED; x = x.parent;
+                    sib.color = RED;
+                    x = parent;
+                    parent = x.parent;
                 } else {
                     if (!isRed(sib.left)) {
                         if (sib.right != null) sib.right.color = BLACK;
-                        sib.color = RED; rotateLeft(sib); sib = x.parent.left;
+                        sib.color = RED; rotateLeft(sib); sib = parent.left;
                     }
-                    sib.color = x.parent.color;
-                    x.parent.color = BLACK;
+                    sib.color = parent.color;
+                    parent.color = BLACK;
                     if (sib.left != null) sib.left.color = BLACK;
-                    rotateRight(x.parent); x = root;
+                    rotateRight(parent); x = root;
                 }
             }
         }
@@ -161,21 +165,36 @@ public class MyRbMap implements Map<Integer, String> {
     }
 
     @Override public String remove(Object key) {
-        Node z = findNode(key); if (z == null) return null;
+        Node z = findNode(key);
+        if (z == null) return null;
         String old = z.value;
-        Node y = z, x; boolean yC = y.color;
-        if (z.left == null) { x = z.right; transplant(z, z.right); }
-        else if (z.right == null) { x = z.left; transplant(z, z.left); }
-        else {
+        Node y = z, x, xParent;
+        boolean yC = y.color;
+        if (z.left == null) {
+            x = z.right;
+            xParent = z.parent;
+            transplant(z, z.right);
+        } else if (z.right == null) {
+            x = z.left;
+            xParent = z.parent;
+            transplant(z, z.left);
+        } else {
             y = minimum(z.right); yC = y.color; x = y.right;
-            if (y.parent == z) { if (x != null) x.parent = y; }
-            else { transplant(y, y.right); y.right = z.right; y.right.parent = y; }
+            if (y.parent == z) {
+                xParent = y;
+            } else {
+                xParent = y.parent;
+                transplant(y, y.right);
+                y.right = z.right; y.right.parent = y;
+            }
             transplant(z, y);
             y.left = z.left; y.left.parent = y; y.color = z.color;
         }
-        if (yC == BLACK) fixAfterDeletion(x);
-        size--; return old;
+        if (yC == BLACK) fixAfterDeletion(x, xParent);
+        size--;
+        return old;
     }
+
     private void transplant(Node u, Node v) {
         if (u.parent == null) root = v;
         else if (u == u.parent.left) u.parent.left = v;
@@ -216,13 +235,28 @@ public class MyRbMap implements Map<Integer, String> {
         inOrderEntries(n.right, s);
     }
 
-    // ================== SortedMap-подобные методы, которые ищет тест ==================
-    public Integer firstKey() { return root == null ? null : minimum(root).key; }
-    public Integer lastKey()  { return root == null ? null : maximum(root).key; }
+    // ================== SortedMap ==================
+    @Override public Comparator<? super Integer> comparator() { return null; }
 
-    public MyRbMap headMap(Object toKey) {
+    @Override public SortedMap<Integer, String> subMap(Integer fromKey, Integer toKey) {
         MyRbMap m = new MyRbMap();
-        if (toKey instanceof Integer) addHead(root, (Integer) toKey, m);
+        addRange(root, fromKey, toKey, m);
+        return m;
+    }
+    private void addRange(Node n, Integer from, Integer to, MyRbMap m) {
+        if (n == null) return;
+        if (n.key.compareTo(from) < 0) addRange(n.right, from, to, m);
+        else if (n.key.compareTo(to) >= 0) addRange(n.left, from, to, m);
+        else {
+            m.put(n.key, n.value);
+            addRange(n.left, from, to, m);
+            addRange(n.right, from, to, m);
+        }
+    }
+
+    @Override public MyRbMap headMap(Integer toKey) {
+        MyRbMap m = new MyRbMap();
+        addHead(root, toKey, m);
         return m;
     }
     private void addHead(Node n, Integer toKey, MyRbMap m) {
@@ -233,9 +267,9 @@ public class MyRbMap implements Map<Integer, String> {
         } else addHead(n.left, toKey, m);
     }
 
-    public MyRbMap tailMap(Object fromKey) {
+    @Override public MyRbMap tailMap(Integer fromKey) {
         MyRbMap m = new MyRbMap();
-        if (fromKey instanceof Integer) addTail(root, (Integer) fromKey, m);
+        addTail(root, fromKey, m);
         return m;
     }
     private void addTail(Node n, Integer fromKey, MyRbMap m) {
@@ -245,6 +279,9 @@ public class MyRbMap implements Map<Integer, String> {
             addTail(n.left, fromKey, m); addTail(n.right, fromKey, m);
         } else addTail(n.right, fromKey, m);
     }
+
+    @Override public Integer firstKey() { return root == null ? null : minimum(root).key; }
+    @Override public Integer lastKey()  { return root == null ? null : maximum(root).key; }
 
     // ---------- equals / hashCode / toString ----------
     @Override public boolean equals(Object o) {
